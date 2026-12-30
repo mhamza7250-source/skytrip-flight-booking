@@ -1,0 +1,9 @@
+/* TEAM */
+Creator: Muhammad Hamza
+Author: Muhammad Hamza
+Project: SkyTrip Infinity
+Country: Pakistan
+
+/* SITE */
+Created by Muhammad Hamza
+Copyright (c) 2026 Muhammad Hamza. All rights reserved.

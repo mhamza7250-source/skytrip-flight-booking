@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyTrip Infinity — Online Flight Booking System</title>
+<meta name="description" content="SkyTrip Infinity next-generation travel platform.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/enhanced.css">
+</head>
+<body>
+
+<!-- ============ LOGIN PAGE (plane video background) ============ -->
+<section id="loginView" class="login-view">
+  <video class="bg-video" autoplay muted loop playsinline poster="img/plane-login.jpg">
+    <source src="video/pia-login.mp4" type="video/mp4">
+  </video>
+  <div class="video-shade"></div>
+  <div class="login-left">
+    <div class="logo">✈️ SkyTrip Infinity</div>
+    <h1>Book your flight.<br>Verify your visa.<br>Fly with confidence.</h1>
+    <ul class="feature-list">
+      <li>🗺️ Live realistic map with your current location</li>
+      <li>📍 Nearest airport detection (40 airport cities)</li>
+      <li>🛂 Visa Verification Portal</li>
+      <li>📱 Mobile number verification by OTP</li>
+      <li>🎫 Boarding pass, e-ticket &amp; invoice templates</li>
+    </ul>
+  </div>
+  <div class="glass-card">
+    <div class="tabs">
+      <button id="tabLogin" class="tab active" onclick="showAuth('login')">Login</button>
+      <button id="tabRegister" class="tab" onclick="showAuth('register')">Register</button>
+    </div>
+    <form id="loginForm" onsubmit="return doLogin(event)">
+      <label>Email</label>
+      <input id="loginEmail" type="email" value="demo@skytrip.pk" required>
+      <label>Password</label>
+      <input id="loginPassword" type="password" value="demo1234" required>
+      <button class="btn primary big" type="submit">Login &amp; Start Booking →</button>
+      <p class="hint">Demo account: <b>demo@skytrip.pk / demo1234</b></p>
+    </form>
+    <form id="registerForm" class="hidden" onsubmit="return doRegister(event)">
+      <label>Full name</label>
+      <input id="regName" placeholder="e.g. Muhammad Harman" required>
+      <label>Email</label>
+      <input id="regEmail" type="email" placeholder="you@example.com" required>
+      <label>Mobile number</label>
+      <input id="regMobile" placeholder="+923001234567" required>
+      <label>Password</label>
+      <input id="regPassword" type="password" placeholder="Minimum 6 characters" required>
+      <button class="btn primary big" type="submit">Create Account</button>
+      <p class="hint">After registering, verify your mobile number with OTP inside the portal.</p>
+    </form>
+    <p id="authMsg" class="msg"></p>
+  </div>
+</section>
+
+<!-- ============ MAIN WEBSITE ============ -->
+<section id="appView" class="hidden">
+  <header class="topbar">
+    <div class="logo small">✈️ SkyTrip</div>
+    <nav>
+      <button onclick="showSection('resultsSec')">Flights</button>
+      <button onclick="showSection('mapSec')">Live Map</button>
+      <button onclick="showSection('visaSec')">Visa Portal</button>
+      <button onclick="showSection('mobileSec')">Mobile Verify</button>
+      <button onclick="showSection('bookingsSec')">My Bookings</button>
+      <button onclick="showSection('templatesSec')">Templates</button>
+    </nav>
+    <div class="userbox"><span id="userName"></span>
+      <button class="btn ghost" onclick="logout()">Logout</button></div>
+  </header>
+
+  <div class="hero">
+    <video class="bg-video" autoplay muted loop playsinline poster="img/plane-dashboard.jpg">
+      <source src="video/pia-dashboard.mp4" type="video/mp4">
+    </video>
+    <div class="video-shade light"></div>
+    <div class="hero-content">
+      <h2>Where do you want to fly?</h2>
+      <p id="locationLine">📍 Tap “Use my location” — we will find your nearest airport.</p>
+      <div class="search-bar">
+        <div><label>From</label><select id="fromSel"></select></div>
+        <button class="swap" title="Swap cities" onclick="swapCities()">⇄</button>
+        <div><label>To</label><select id="toSel"></select></div>
+        <div><label>Departure date</label><input id="dateInp" type="date"></div>
+        <div><label>Passengers</label>
+          <select id="paxSel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+        <div><label>Class</label>
+          <select id="classSel"><option>Economy</option><option>Business</option><option>First</option></select></div>
+        <button class="btn primary" onclick="searchFlights()">Search Flights</button>
+        <button class="btn light" onclick="useMyLocation()">📍 Use my location</button>
+      </div>
+      <div class="quick-routes">
+        Popular:
+        <button onclick="quickRoute('LHE','DXB')">Lahore → Dubai</button>
+        <button onclick="quickRoute('KHI','JED')">Karachi → Jeddah</button>
+        <button onclick="quickRoute('ISB','LHR')">Islamabad → London</button>
+        <button onclick="quickRoute('LHE','DOH')">Lahore → Doha</button>
+        <button onclick="quickRoute('KHI','IST')">Karachi → Istanbul</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section id="resultsSec" class="card">
+      <h3 id="resultsTitle">Available flights</h3>
+      <div class="filters">
+        <label>Sort:
+          <select id="sortSel" onchange="renderFlights()">
+            <option value="price">Cheapest first</option>
+            <option value="duration">Fastest first</option>
+            <option value="depart">Earliest departure</option>
+          </select></label>
+        <label><input type="checkbox" id="nonstopChk" onchange="renderFlights()"> Non-stop only</label>
+        <label><input type="checkbox" id="refundChk" onchange="renderFlights()"> Refundable only</label>
+      </div>
+      <div id="flightList"><p class="muted">Search a route above to see live flight options with prices in PKR.</p></div>
+    </section>
+
+    <section id="mapSec" class="card">
+      <h3>🗺️ Live Flight Map — real map, your location &amp; route</h3>
+      <p class="muted">Blue dot = your current location · ✈️ = animated plane on your selected route ·
+         markers = airport cities. Click any airport marker to set it as destination.</p>
+      <div id="map"></div>
+      <div class="row">
+        <button class="btn primary" onclick="useMyLocation()">📍 Show my current location</button>
+        <span id="nearestInfo" class="pill"></span>
+        <span id="routeInfo" class="pill"></span>
+      </div>
+    </section>
+
+    <section id="visaSec" class="card">
+      <h3>🛂 Visa Verification Portal</h3>
+      <p class="muted">Verify a visa before booking an international flight. The Java backend checks
+         passport format, visa number, issue/expiry dates and validity on your travel date.</p>
+      <form class="grid" onsubmit="return verifyVisa(event)">
+        <div><label>Full name (as on passport)</label><input id="vName" required placeholder="MUHAMMAD HARMAN"></div>
+        <div><label>Passport number</label><input id="vPassport" required placeholder="AB1234567"></div>
+        <div><label>Visa number</label><input id="vNumber" required placeholder="VISA-2026-884120"></div>
+        <div><label>Destination country</label>
+          <select id="vCountry"><option>UAE</option><option>Saudi Arabia</option><option>Qatar</option>
+          <option>Turkey</option><option>United Kingdom</option><option>USA</option><option>Canada</option>
+          <option>Malaysia</option><option>Thailand</option><option>Australia</option></select></div>
+        <div><label>Visa type</label>
+          <select id="vType"><option>Tourist</option><option>Visit</option><option>Work</option>
+          <option>Student</option><option>Umrah</option><option>Business</option><option>Transit</option></select></div>
+        <div><label>Travel date</label><input id="vTravel" type="date" required></div>
+        <div><label>Visa issue date</label><input id="vIssue" type="date" required></div>
+        <div><label>Visa expiry date</label><input id="vExpiry" type="date" required></div>
+        <button class="btn primary" type="submit">Verify Visa</button>
+        <button class="btn light" type="button" onclick="fillVisaSample()">Fill sample valid visa</button>
+      </form>
+      <div id="visaResult"></div>
+    </section>
+
+    <section id="mobileSec" class="card">
+      <h3>📱 Mobile Number Verification (OTP)</h3>
+      <p class="muted">A 6-digit code is generated by the Java backend and expires in 5 minutes.
+         In this demo build the code is shown on screen (production = SMS gateway).</p>
+      <div class="grid">
+        <div><label>Mobile number</label><input id="otpMobile" placeholder="+923001234567"></div>
+        <div><label>OTP code</label><input id="otpCode" placeholder="6-digit code" maxlength="6"></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" onclick="sendOtp()">Send OTP</button>
+        <button class="btn light" onclick="verifyOtp()">Verify OTP</button>
+        <span id="otpTimer" class="pill"></span>
+      </div>
+      <p id="otpMsg" class="msg"></p>
+    </section>
+
+    <section id="bookingsSec" class="card">
+      <h3>🎫 My Bookings &amp; Online Check-In</h3>
+      <div class="row">
+        <input id="ciPnr" placeholder="PNR e.g. K7X9P2" style="max-width:200px">
+        <input id="ciLast" placeholder="Passenger last name" style="max-width:220px">
+        <button class="btn primary" onclick="doCheckIn()">Online Check-In</button>
+        <button class="btn light" onclick="loadBookings()">Refresh my bookings</button>
+      </div>
+      <p id="ciMsg" class="msg"></p>
+      <div id="bookingList"><p class="muted">No bookings yet. Book a flight above and it will appear here with its PNR.</p></div>
+    </section>
+
+    <section id="templatesSec" class="card">
+      <h3>🧾 New Templates Included</h3>
+      <p class="muted">Every booking automatically generates these printable templates
+         (also saved as separate files in the <b>templates/</b> folder of the project):</p>
+      <div class="template-grid">
+        <div class="template-box">🎫<b>Boarding Pass</b><span>PNR, gate, terminal, seat, QR-style code, boarding time</span></div>
+        <div class="template-box">✈️<b>E-Ticket</b><span>Passenger, route, flight, baggage &amp; fare rules</span></div>
+        <div class="template-box">🧾<b>Invoice / Receipt</b><span>Fare, taxes, total in PKR, payment method</span></div>
+        <div class="template-box">🛂<b>Visa Approval</b><span>Verification reference, validity &amp; checks passed</span></div>
+        <div class="template-box">📧<b>Email Confirmation</b><span>Booking confirmation email design</span></div>
+        <div class="template-box">📱<b>SMS / OTP Template</b><span>OTP and booking SMS wording</span></div>
+      </div>
+      <div id="templatePreview"></div>
+    </section>
+  </main>
+  <footer>SkyTrip Java Project · 40 airport cities · Live map © OpenStreetMap contributors · Demo prices in PKR</footer>
+</section>
+
+<!-- ============ BOOKING MODAL ============ -->
+<div id="bookingModal" class="modal hidden">
+  <div class="modal-card">
+    <button class="close" onclick="closeModal()">✕</button>
+    <h3 id="modalTitle">Complete your booking</h3>
+    <div id="modalFlight"></div>
+    <form id="bookingForm" onsubmit="return confirmBooking(event)">
+      <div class="grid">
+        <div><label>Passenger full name</label><input id="bPassenger" required placeholder="As on CNIC / passport"></div>
+        <div><label>Passport / CNIC no.</label><input id="bDoc" placeholder="AB1234567"></div>
+        <div><label>Email</label><input id="bEmail" type="email" required></div>
+        <div><label>Mobile</label><input id="bMobile" placeholder="+923001234567"></div>
+      </div>
+      <h4>Select your seat</h4>
+      <div class="seat-legend"><span class="seat free"></span> Available
+        <span class="seat taken"></span> Taken <span class="seat chosen"></span> Your seat
+        <b id="chosenSeatLabel"></b></div>
+      <div id="seatMap" class="seat-map"></div>
+      <h4>Payment (demo)</h4>
+      <div class="grid">
+        <div><label>Card number</label><input id="bCard" value="4242 4242 4242 4242" required></div>
+        <div><label>Expiry</label><input id="bExpiry" placeholder="12/28" required></div>
+        <div><label>CVV</label><input id="bCvv" placeholder="123" maxlength="4" required></div>
+        <div><label>Extra baggage</label>
+          <select id="bBag" onchange="updatePriceBox()"><option value="0">Included 23kg</option>
+          <option value="4500">+10kg — PKR 4,500</option>
+          <option value="8000">+20kg — PKR 8,000</option></select></div>
+      </div>
+      <div id="priceBox" class="price-box"></div>
+      <button class="btn primary big" type="submit">Pay &amp; Confirm Booking</button>
+      <p id="bookMsg" class="msg"></p>
+    </form>
+    <div id="boardingPassBox"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/app.js"></script>
+<script src="js/enhanced.js"></script>
+</body>
+</html>

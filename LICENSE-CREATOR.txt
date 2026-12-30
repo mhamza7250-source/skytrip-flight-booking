@@ -1,0 +1,9 @@
+SkyTrip Infinity — Original Project License
+
+Created by Muhammad Hamza
+Author: Muhammad Hamza
+Copyright (c) 2026 Muhammad Hamza. All rights reserved.
+
+This project, its design, features and code were created by Muhammad Hamza.
+Copying, reselling or presenting this project as your own work is not allowed.
+Client deployments must keep the author credit: "Created by Muhammad Hamza".
